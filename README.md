@@ -107,7 +107,7 @@ the full response). Running the binary directly only supports `--version` and
 ## Protocol
 
 The plugin speaks only the semrel gRPC plugin protocol ([ADR-001]). It needs a
-semrel core with gRPC plugin support ([SemRels/semrel#432]); the legacy
+semrel 0.33.0 or later; the legacy
 environment-variable/stdout protocol is no longer supported. It serves
 `FilesUpdaterPlugin.UpdateFiles` (the changed files in `updated_files`, the
 diff or result message in `report.output`) and `MetadataPlugin.GetInfo`.
@@ -118,4 +118,3 @@ Apache-2.0
 
 [plugin documentation]: https://www.semrel.io/plugins/updaters/updater-homebrew/
 [ADR-001]: https://github.com/SemRels/semrel-api#readme
-[SemRels/semrel#432]: https://github.com/SemRels/semrel/pull/432
