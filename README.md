@@ -9,12 +9,9 @@
 Updates a Homebrew formula for the new release.
 
 This plugin is distributed as the standalone Go binary
-`semrel-plugin-updater-homebrew`. Semrel executes the binary as a subprocess,
-provides plugin configuration through `SEMREL_PLUGIN_*` environment variables,
-provides release context through `SEMREL_*` environment variables, reads
-standard output, and treats exit code `0` as success and any non-zero exit code
-as failure. Install the binary in `~/.semrel/plugins/` or anywhere on your
-`$PATH`.
+`semrel-plugin-updater-homebrew`. semrel starts the binary and talks to it over the
+semrel gRPC plugin protocol (see [Protocol](#protocol)). Install the binary in
+`~/.semrel/plugins/` or anywhere on your `$PATH`.
 
 ## Installation
 
@@ -65,10 +62,10 @@ plugins:
 
 ## Options
 
-Every option can be set as an entry under `args` in `.semrel.yaml`. semrel
-passes each entry to the plugin as the environment variable shown in the table,
-so you can also set that variable directly (for example in your CI environment)
-instead of using `args`.
+Every option can be set as an entry under `args` in `.semrel.yaml`; semrel
+passes the entries to the plugin as plugin configuration. You can also set the
+environment variable shown in the table (for example as a CI secret) instead of
+using `args`. When both are set, `args` wins.
 
 | Argument | Environment variable | Required | Description | Default |
 | --- | --- | --- | --- | --- |
@@ -76,7 +73,10 @@ instead of using `args`.
 | `url_template` | `SEMREL_PLUGIN_URL_TEMPLATE` | Optional | Template used to build the download URL for the new release. | None |
 | `sha256` | `SEMREL_PLUGIN_SHA256` | Optional | SHA256 checksum to write into the formula. | None |
 
-## `SEMREL_*` release context used
+## Release context used
+
+semrel sends the release context with every call. The plugin reads these
+values only from the release context, never from the process environment.
 
 | Variable | Description |
 | --- | --- |
@@ -89,8 +89,32 @@ instead of using `args`.
 The plugin updates the formula version metadata and, when configured, also
 refreshes the tarball URL and SHA256 checksum.
 
+## Usage
+
+Configure the plugin in `.semrel.yaml` (see [Configuration](#configuration))
+and run `semrel release` or `semrel release --dry-run`. To try the plugin on
+its own, call it through semrel:
+
+```sh
+semrel plugin call ./bin/plugin --phase pre-tag --version 1.2.3 --arg file=Formula/my-tool.rb --dry-run
+```
+
+`semrel plugin call` starts the plugin like a release does, calls
+`FilesUpdaterPlugin.UpdateFiles` and prints the plugin output (`--json` prints
+the full response). Running the binary directly only supports `--version` and
+`--info`; anything else prints a hint and exits with code 2.
+
+## Protocol
+
+The plugin speaks only the semrel gRPC plugin protocol ([ADR-001]). It needs a
+semrel 0.33.0 or later; the legacy
+environment-variable/stdout protocol is no longer supported. It serves
+`FilesUpdaterPlugin.UpdateFiles` (the changed files in `updated_files`, the
+diff or result message in `report.output`) and `MetadataPlugin.GetInfo`.
+
 ## License
 
 Apache-2.0
 
 [plugin documentation]: https://www.semrel.io/plugins/updaters/updater-homebrew/
+[ADR-001]: https://github.com/SemRels/semrel-api#readme
